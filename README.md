@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClipBridge
 
-## Getting Started
+**Paste a TikTok URL → preview caption + video → one-click publish to your Facebook Fanpage.**
 
-First, run the development server:
+Self-hosted ops tool for creators and page admins. Next.js + Postgres + Redis/BullMQ. Preview-before-publish. Encrypted Page tokens. Swappable TikTok media provider.
+
+> Use only with content you have the right to publish. This project does not grant copyright or music licenses.
+
+## Features
+
+- TikTok URL in (full + short links)
+- Resolve caption / metadata / media (prefer no-watermark source when available)
+- Edit caption, then publish to a connected Facebook Page
+- Job history + failure stages
+- Operator login (private by default)
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1) Infra
+pnpm docker:up
+
+# 2) Env
+cp .env.example .env.local
+# set OPERATOR_PASSWORD, FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
+
+# 3) DB
+pnpm db:push
+
+# 4) App + worker (two terminals)
 pnpm dev
-# or
-bun dev
+pnpm worker
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 → Login → **Connections** → **Publish**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### TikTok resolve spike
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm spike:tiktok "https://www.tiktok.com/@user/video/123"
+```
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+Next.js · TypeScript · Postgres · Redis/BullMQ · Meta Graph API · Drizzle
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Docs
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Doc | Purpose |
+| --- | --- |
+| [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) | Goals, users, UX, acceptance criteria |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Schema |
+| [docs/API_SPEC.md](docs/API_SPEC.md) | HTTP API |
+| [docs/TECH_STACK.md](docs/TECH_STACK.md) | Stack |
+| [docs/MVP_PLAN.md](docs/MVP_PLAN.md) | Phases |
+| [docs/RISKS.md](docs/RISKS.md) | Risks |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | ADRs |
+| [docs/ENV_AND_SETUP.md](docs/ENV_AND_SETUP.md) | Env / Meta setup |
+| [docs/UI_SPEC.md](docs/UI_SPEC.md) | UI |
+| [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Open questions |
+| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation checklist |
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Add a license before going public (MIT recommended for star-hunting OSS).

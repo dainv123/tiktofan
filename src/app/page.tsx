@@ -1,103 +1,304 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+
+const RIGHTS_COPY =
+  'I have the right to publish this video to the selected Facebook Page.';
+
+type PageConn = { id: string; pageId: string; pageName: string; isActive: boolean };
+
+type JobResponse = {
+  job: {
+    id: string;
+    status: string;
+    captionFinal: string | null;
+    captionOriginal: string | null;
+    authorHandle: string | null;
+    watermark: string | null;
+    canonicalUrl: string | null;
+    errorMessage: string | null;
+    failedStage: string | null;
+    fbPostId: string | null;
+    fbPermalink: string | null;
+  };
+  asset: { previewUrl: string | null; byteSize: number } | null;
+};
+
+const IN_FLIGHT = new Set([
+  'queued',
+  'resolving',
+  'downloading',
+  'publishing',
+]);
+
+export default function PublishPage() {
+  const [pages, setPages] = useState<PageConn[]>([]);
+  const [pageConnectionId, setPageConnectionId] = useState('');
+  const [tiktokUrl, setTiktokUrl] = useState('');
+  const [rightsAttested, setRightsAttested] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [job, setJob] = useState<JobResponse['job'] | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [caption, setCaption] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/v1/facebook/pages')
+      .then(async (res) => {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        const list = (data.pages || []) as PageConn[];
+        setPages(list);
+        if (list[0]) setPageConnectionId(list[0].id);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const refreshJob = useCallback(async (id: string) => {
+    const res = await fetch(`/api/v1/jobs/${id}`);
+    if (res.status === 401) {
+      window.location.href = '/login';
+      return null;
+    }
+    const data = (await res.json()) as JobResponse;
+    if (!res.ok) {
+      setError(
+        (data as { error?: { message?: string } }).error?.message ||
+          'Failed to load job',
+      );
+      return null;
+    }
+    setJob(data.job);
+    setCaption(data.job.captionFinal || data.job.captionOriginal || '');
+    setPreviewUrl(data.asset?.previewUrl ?? null);
+    return data.job;
+  }, []);
+
+  useEffect(() => {
+    if (!jobId || !job || !IN_FLIGHT.has(job.status)) return;
+    const t = setInterval(() => {
+      void refreshJob(jobId);
+    }, 1500);
+    return () => clearInterval(t);
+  }, [jobId, job, refreshJob]);
+
+  async function onPrepare(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setJob(null);
+    setPreviewUrl(null);
+    try {
+      const res = await fetch('/api/v1/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tiktokUrl,
+          pageConnectionId: pageConnectionId || undefined,
+          rightsAttested: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error?.message || 'Prepare failed');
+        return;
+      }
+      setJobId(data.job.id);
+      await refreshJob(data.job.id);
+    } catch {
+      setError('Prepare failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onPublish() {
+    if (!jobId || !pageConnectionId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (caption !== (job?.captionFinal || '')) {
+        const patchRes = await fetch(`/api/v1/jobs/${jobId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ captionFinal: caption }),
+        });
+        if (!patchRes.ok) {
+          const data = await patchRes.json();
+          setError(data.error?.message || 'Could not save caption');
+          return;
+        }
+      }
+      const res = await fetch(`/api/v1/jobs/${jobId}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pageConnectionId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error?.message || 'Publish failed');
+        return;
+      }
+      await refreshJob(jobId);
+    } catch {
+      setError('Publish failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="space-y-6">
+      <div>
+        <h1 className="ui-title">Publish</h1>
+        <p className="ui-sub">
+          Paste a TikTok URL → preview → post to your Fanpage.
+        </p>
+      </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {pages.length === 0 ? (
+        <div className="ui-alert ui-alert-warn">
+          No Facebook Page connected.{' '}
+          <a className="ui-link" href="/settings/connections">
+            Connect one
+          </a>{' '}
+          before publishing.
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      ) : null}
+
+      <form onSubmit={onPrepare} className="ui-card space-y-4">
+        <label className="block">
+          <span className="ui-label">TikTok URL</span>
+          <input
+            className="ui-input"
+            placeholder="https://www.tiktok.com/@user/video/…"
+            value={tiktokUrl}
+            onChange={(e) => setTiktokUrl(e.target.value)}
+            required
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
+        </label>
+
+        <label className="block">
+          <span className="ui-label">Facebook Page</span>
+          <select
+            className="ui-select"
+            value={pageConnectionId}
+            onChange={(e) => setPageConnectionId(e.target.value)}
+          >
+            {pages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.pageName}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex items-start gap-2 text-sm text-[var(--ink)]">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[var(--accent)]"
+            checked={rightsAttested}
+            onChange={(e) => setRightsAttested(e.target.checked)}
+            required
           />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          <span>{RIGHTS_COPY}</span>
+        </label>
+
+        <button
+          type="submit"
+          disabled={busy || !rightsAttested}
+          className="ui-btn ui-btn-primary"
         >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          {busy ? 'Working…' : 'Prepare'}
+        </button>
+      </form>
+
+      {error ? <p className="ui-alert ui-alert-danger">{error}</p> : null}
+
+      {job ? (
+        <section className="ui-card space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="ui-chip">{job.status}</span>
+            {job.watermark ? (
+              <span className="ui-chip ui-chip-muted">
+                watermark: {job.watermark}
+              </span>
+            ) : null}
+            {job.authorHandle ? (
+              <span className="ui-muted">@{job.authorHandle}</span>
+            ) : null}
+          </div>
+
+          {job.failedStage ? (
+            <p className="ui-alert ui-alert-danger">
+              Failed at <strong>{job.failedStage}</strong>: {job.errorMessage}
+            </p>
+          ) : null}
+
+          {previewUrl ? (
+            <video
+              key={previewUrl}
+              src={previewUrl}
+              controls
+              className="max-h-[480px] w-full rounded-lg bg-black"
+            />
+          ) : null}
+
+          {job.status === 'ready_for_review' ? (
+            <>
+              <label className="block">
+                <span className="ui-label">Caption</span>
+                <textarea
+                  className="ui-textarea"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={onPublish}
+                disabled={busy || !pageConnectionId}
+                className="ui-btn ui-btn-fb"
+              >
+                Publish to Facebook
+              </button>
+            </>
+          ) : null}
+
+          {job.status === 'published' ? (
+            <div className="ui-alert ui-alert-ok">
+              Published.{' '}
+              {job.fbPermalink ? (
+                <a
+                  className="ui-link"
+                  href={job.fbPermalink}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open on Facebook
+                </a>
+              ) : (
+                <span>Post id: {job.fbPostId}</span>
+              )}
+            </div>
+          ) : null}
+
+          {job.canonicalUrl ? (
+            <a
+              className="ui-link text-xs"
+              href={job.canonicalUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Source TikTok
+            </a>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }
