@@ -1,53 +1,15 @@
 {
-  "name": "clipbridge",
-  "version": "0.1.0",
+  "name": "lich-viet",
+  "version": "1.0.0",
   "private": true,
+  "description": "Static Vietnamese lunar calendar for Cloudflare Pages",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "worker": "tsx --tsconfig tsconfig.json src/worker.ts",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
-    "spike:tiktok": "tsx --tsconfig tsconfig.json src/scripts/spike-tiktok.ts",
-    "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "dev": "npx --yes serve -l 4173 .",
+    "preview": "npx --yes serve -l 4173 .",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "bullmq": "^6.3.4",
-    "dotenv": "^17.4.2",
-    "drizzle-orm": "^0.45.2",
-    "ioredis": "^6.0.0",
-    "iron-session": "^9.0.1",
-    "nanoid": "^6.0.1",
-    "next": "15.5.25",
-    "postgres": "^3.4.9",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "zod": "^4.5.4"
-  },
-  "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/oxide-darwin-arm64": "^4.3.3",
-    "@tailwindcss/oxide-darwin-x64": "^4.3.3",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.10",
-    "eslint": "^9",
-    "eslint-config-next": "15.5.25",
-    "tailwindcss": "^4",
-    "tsx": "^4.23.13",
-    "typescript": "^5"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "msgpackr-extract",
-      "unrs-resolver"
-    ]
+    "@lichta/core": "^3.0.1",
+    "vietnamese-days": "^1.5.4"
   }
 }
