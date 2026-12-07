@@ -1,66 +1,38 @@
-# ClipBridge
+# Lịch Việt
 
-**Paste a TikTok URL → preview caption + video → one-click publish to your Facebook Fanpage.**
+Static Vietnamese lunar calendar for **Cloudflare Pages** (no backend).
 
-Self-hosted ops tool for creators and page admins. Next.js + Postgres + Redis/BullMQ. Preview-before-publish. Encrypted Page tokens. Swappable TikTok media provider.
-
-> Use only with content you have the right to publish. This project does not grant copyright or music licenses.
-
-## Features
-
-- TikTok URL in (full + short links)
-- Resolve caption / metadata / media (prefer no-watermark source when available)
-- Edit caption, then publish to a connected Facebook Page
-- Job history + failure stages
-- Operator login (private by default)
-
-## Quick start
-
-```bash
-# 1) Infra
-pnpm docker:up
-
-# 2) Env
-cp .env.example .env.local
-# set OPERATOR_PASSWORD, FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
-
-# 3) DB
-pnpm db:push
-
-# 4) App + worker (two terminals)
-pnpm dev
-pnpm worker
-```
-
-Open http://localhost:3000 → Login → **Connections** → **Publish**.
-
-### TikTok resolve spike
-
-```bash
-pnpm spike:tiktok "https://www.tiktok.com/@user/video/123"
-```
+Solar + lunar month grid, Can Chi, tiết khí, trực, giờ hoàng đạo, and Vietnamese holidays.
 
 ## Stack
 
-Next.js · TypeScript · Postgres · Redis/BullMQ · Meta Graph API · Drizzle
+- Plain HTML / CSS / ESM JavaScript
+- [`@lichta/core`](https://www.npmjs.com/package/@lichta/core) via jsDelivr ESM (Dương ↔ Âm, Can Chi, Giờ Hoàng Đạo, Tiết Khí, Trực)
+- [`vietnamese-days`](https://www.npmjs.com/package/vietnamese-days) via jsDelivr ESM (ngày lễ / lễ âm)
 
-## Docs
+## Local preview
 
-| Doc | Purpose |
+```bash
+npm run preview
+# → http://localhost:4173
+```
+
+Or any static file server from the repo root.
+
+```bash
+npm run smoke
+```
+
+## Cloudflare Pages
+
+| Setting | Value |
 | --- | --- |
-| [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) | Goals, users, UX, acceptance criteria |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Schema |
-| [docs/API_SPEC.md](docs/API_SPEC.md) | HTTP API |
-| [docs/TECH_STACK.md](docs/TECH_STACK.md) | Stack |
-| [docs/MVP_PLAN.md](docs/MVP_PLAN.md) | Phases |
-| [docs/RISKS.md](docs/RISKS.md) | Risks |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | ADRs |
-| [docs/ENV_AND_SETUP.md](docs/ENV_AND_SETUP.md) | Env / Meta setup |
-| [docs/UI_SPEC.md](docs/UI_SPEC.md) | UI |
-| [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Open questions |
-| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation checklist |
+| Framework preset | None |
+| Build command | _(empty)_ |
+| Build output directory | `/` (repository root) |
 
-## License
+No Node build is required. Deploy the static files as-is.
 
-Add a license before going public (MIT recommended for star-hunting OSS).
+## Design notes
+
+Tokens live in `css/tokens.css` with comments naming the source skill for each family (elayadesign landing-page-design, ibelick baseline-ui, and project UI rules).
