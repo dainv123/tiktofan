@@ -30,8 +30,16 @@ npm run smoke
 | Framework preset | None |
 | Build command | _(empty)_ |
 | Build output directory | `/` (repository root) |
+| Production branch | `main` |
 
 No Node build is required. Deploy the static files as-is.
+
+Config in-repo: `wrangler.toml` (Pages output dir) and `_headers` (cache/security). Short notes: [`docs/cloudflare-pages.md`](docs/cloudflare-pages.md).
+
+```bash
+# Optional local Pages preview (needs Cloudflare account login for some flows)
+npx wrangler pages dev .
+```
 
 ## Design notes
 
