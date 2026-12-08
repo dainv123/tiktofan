@@ -1,8 +1,0 @@
-# Cloudflare Pages — static site (no build step)
-# Dashboard: Framework preset = None, Build command empty, Output directory = /
-# Local preview: npx wrangler pages dev .
-# Deploy (optional CLI): npx wrangler pages deploy . --project-name=lich-viet
-
-name = "lich-viet"
-compatibility_date = "2025-12-01"
-pages_build_output_dir = "."
