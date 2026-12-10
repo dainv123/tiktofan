@@ -1,0 +1,64 @@
+:root {
+  --color-paper: #f3f1eb;
+  --color-surface: #fffdf8;
+  --color-ink: #1c1914;
+  --color-muted: #5c574c;
+  --color-rule: #c9c2b4;
+  --color-flag: #8a1f16;
+  --color-flag-wash: #f4e6e2;
+  --color-focus: #1c1914;
+  --type-small: 14px/20px ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-num: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-s: 2px;
+  --radius-m: 4px;
+  --measure: 40rem;
+  --page-max: 45rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-press: 120ms;
+  --duration-ui: 180ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 16px/26px var(--font-sans);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+a {
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition-duration: 120ms !important;
+  }
+}

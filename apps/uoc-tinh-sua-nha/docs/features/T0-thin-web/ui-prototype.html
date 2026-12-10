@@ -1,0 +1,954 @@
+<!-- feature-kit -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nguyên mẫu — Ước tính sửa nhà (T0-thin-web)</title>
+  <style>
+    /* Tokens: designed for src/styles/tokens.css (file not in repo yet). Direction in ui-design.md */
+    :root {
+      --color-paper: #F3F1EB;
+      --color-surface: #FFFDF8;
+      --color-ink: #1C1914;
+      --color-muted: #5C574C;
+      --color-rule: #C9C2B4;
+      --color-flag: #8A1F16;
+      --color-flag-wash: #F4E6E2;
+      --color-focus: #1C1914;
+      --type-small: 14px;
+      --type-body: 16px;
+      --type-title: 22px;
+      --type-display: 32px;
+      --font-serif: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+      --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+      --font-num: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+      --space-12: 48px;
+      --radius-s: 2px;
+      --radius-m: 4px;
+      --measure: 40rem;
+      --page-max: 45rem;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --duration-press: 120ms;
+      --duration-ui: 180ms;
+      --duration-layout: 280ms;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: var(--font-sans);
+      font-size: var(--type-body);
+      line-height: 1.6;
+      color: var(--color-ink);
+      background: #2a2a2a;
+    }
+
+    /* Prototype chrome — exempt from product tokens */
+    .chrome {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #1a1a1a;
+      color: #f0f0f0;
+      font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      border-bottom: 2px solid #c45c26;
+    }
+    .chrome strong { color: #c45c26; margin-right: 8px; }
+    .chrome label { display: inline-flex; align-items: center; gap: 4px; }
+    .chrome button, .chrome select {
+      font: inherit;
+      background: #333;
+      color: #fff;
+      border: 1px solid #666;
+      border-radius: 3px;
+      padding: 4px 8px;
+      min-height: 28px;
+    }
+    .chrome button[aria-pressed="true"] { background: #c45c26; border-color: #c45c26; color: #111; }
+    .chrome .sep { width: 1px; height: 18px; background: #555; }
+    .stage-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .stage {
+      width: 375px;
+      max-width: 100%;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 80vh;
+      box-shadow: 0 0 0 1px #000;
+    }
+    .stage[data-w="768"] { width: 768px; }
+    .stage[data-w="1280"] { width: 1280px; }
+    [data-ui-label]::after {
+      content: attr(data-ui);
+      display: none;
+      font: 10px/1 ui-monospace, monospace;
+      color: #c45c26;
+      margin-left: 6px;
+      vertical-align: super;
+    }
+    body.show-ids [data-ui-label]::after { display: inline; }
+
+    /* Product */
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 8px;
+      background: var(--color-ink);
+      color: var(--color-paper);
+      padding: 8px 12px;
+      z-index: 2;
+    }
+    .skip:focus { left: 8px; }
+    .page {
+      max-width: var(--page-max);
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-6) var(--space-12);
+    }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-4);
+      font-size: var(--type-small);
+      letter-spacing: 0.02em;
+    }
+    .masthead .brand { font-family: var(--font-serif); font-weight: 600; font-size: 15px; }
+    .masthead .place { color: var(--color-muted); }
+    .rules {
+      border: 0;
+      border-top: 1px solid var(--color-ink);
+      border-bottom: 1px solid var(--color-ink);
+      height: 4px;
+      margin: var(--space-3) 0 var(--space-8);
+      background: transparent;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: var(--type-display);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 0 0 var(--space-4);
+    }
+    @media (max-width: 400px) {
+      h1 { font-size: 28px; line-height: 1.2; }
+    }
+    .lede { margin: 0 0 var(--space-3); max-width: 36em; }
+    .muted { color: var(--color-muted); }
+    .sample {
+      margin: var(--space-8) 0 0;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      font-size: var(--type-small);
+      color: var(--color-muted);
+      max-width: 36em;
+    }
+    footer.note {
+      margin-top: var(--space-10);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      font-size: var(--type-small);
+      color: var(--color-muted);
+      max-width: 40em;
+    }
+    .ink-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 var(--space-5);
+      font: 600 16px/1 var(--font-sans);
+      border-radius: var(--radius-m);
+      border: 1px solid var(--color-ink);
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--color-paper);
+      background: var(--color-ink);
+      transition: transform var(--duration-press) var(--ease-out), opacity var(--duration-press) var(--ease-out);
+    }
+    .ink-btn.secondary {
+      background: transparent;
+      color: var(--color-ink);
+    }
+    .ink-btn.ghost {
+      background: transparent;
+      color: var(--color-ink);
+      border-color: transparent;
+      text-decoration: underline;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .ink-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .ink-btn:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [role="radio"]:focus-visible {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 3px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .ink-btn:hover:not(:disabled):not(.ghost) { opacity: 0.88; }
+      .ink-btn.ghost:hover { opacity: 0.7; }
+    }
+    .ink-btn:active:not(:disabled) { transform: scale(0.97); }
+    .cta-wrap { margin-top: var(--space-8); }
+    .cta-wrap .ink-btn { width: 100%; max-width: 22rem; }
+
+    .flag {
+      background: var(--color-flag-wash);
+      border-left: 4px solid var(--color-flag);
+      padding: var(--space-3) var(--space-4);
+      margin: 0 0 var(--space-6);
+    }
+    .flag h2, .flag .flag-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-flag);
+      margin: 0 0 var(--space-1);
+    }
+    .flag p { margin: 0; font-size: var(--type-small); }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+    }
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: var(--space-4); }
+    .field label, .field .lbl {
+      display: block;
+      font-size: var(--type-small);
+      font-weight: 600;
+      margin-bottom: var(--space-1);
+    }
+    .opt {
+      font-weight: 400;
+      color: var(--color-muted);
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--color-ink);
+      background: var(--color-surface);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-s);
+      padding: 0 var(--space-3);
+    }
+    .field.has-error input,
+    .field.has-error select { border-color: var(--color-flag); }
+    .err {
+      color: var(--color-flag);
+      font-size: var(--type-small);
+      margin-top: var(--space-1);
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    .choices label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 44px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .choices input { width: 18px; height: 18px; accent-color: var(--color-ink); }
+    h2.group {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      margin: var(--space-8) 0 var(--space-3);
+      padding-bottom: var(--space-1);
+      border-bottom: 1px solid var(--color-ink);
+    }
+    .hint { font-size: var(--type-small); color: var(--color-muted); margin: 0 0 var(--space-4); }
+    .sev {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--color-rule);
+      scroll-margin-top: var(--space-12);
+    }
+    .sev .q {
+      font-weight: 500;
+    }
+    .sev .num { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+    .sev .opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
+    }
+    .sev .opts label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 44px;
+      min-width: 72px;
+      cursor: pointer;
+    }
+    .sev .opts input { width: 16px; height: 16px; accent-color: var(--color-ink); }
+    .legal-note { font-size: var(--type-small); color: var(--color-muted); margin: 0; }
+    .bar {
+      position: sticky;
+      bottom: 0;
+      background: var(--color-paper);
+      border-top: 1px solid var(--color-ink);
+      padding: var(--space-3) var(--space-6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin: var(--space-8) calc(-1 * var(--space-6)) 0;
+    }
+    .summary {
+      border: 1px solid var(--color-flag);
+      background: var(--color-flag-wash);
+      padding: var(--space-3);
+      margin-bottom: var(--space-4);
+      font-size: var(--type-small);
+    }
+    .range {
+      font-family: var(--font-serif);
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      margin: 0 0 var(--space-2);
+    }
+    .range .unit {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: var(--type-small);
+      font-weight: 400;
+      color: var(--color-muted);
+      margin-top: var(--space-2);
+    }
+    .label-kicker {
+      font-size: var(--type-small);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      margin: 0 0 var(--space-3);
+      color: var(--color-ink);
+    }
+    .cite { font-size: var(--type-small); margin: var(--space-4) 0 var(--space-8); }
+    .cite a { color: var(--color-ink); }
+    .share-url {
+      width: 100%;
+      min-height: 44px;
+      font-size: 14px;
+      font-family: var(--font-num);
+      padding: var(--space-2);
+      border: 1px solid var(--color-rule);
+      background: var(--color-surface);
+      color: var(--color-ink);
+    }
+    .hidden { display: none !important; }
+    .screen { display: none; }
+    .screen.on { display: block; }
+    .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ink-btn { transition: opacity 120ms linear; }
+      .ink-btn:active:not(:disabled) { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chrome" role="region" aria-label="Thanh nguyên mẫu">
+    <strong>Nguyên mẫu</strong>
+    <span>Màn:</span>
+    <button type="button" data-go="s1" aria-pressed="true">S1 Landing</button>
+    <button type="button" data-go="s2" aria-pressed="false">S2 Checklist</button>
+    <button type="button" data-go="s3" aria-pressed="false">S3 Kết quả</button>
+    <span class="sep"></span>
+    <span>Trạng thái:</span>
+    <select id="st" aria-label="Trạng thái màn hình">
+      <option value="filled">filled</option>
+      <option value="empty">empty</option>
+      <option value="loading">loading</option>
+      <option value="error">error</option>
+      <option value="noperm">no permission</option>
+      <option value="incomplete">incomplete (S2)</option>
+      <option value="flags">cờ đầy đủ (S3)</option>
+      <option value="noflags">không cờ (S3)</option>
+    </select>
+    <label><input type="checkbox" id="failNext" /> next action fails</label>
+    <label><input type="checkbox" id="showIds" /> hiện UI-nn</label>
+    <span class="sep"></span>
+    <span>Rộng:</span>
+    <button type="button" data-w="375" aria-pressed="true">375</button>
+    <button type="button" data-w="768" aria-pressed="false">768</button>
+    <button type="button" data-w="1280" aria-pressed="false">1280</button>
+    <label>Loại nhà demo:
+      <select id="htDemo" aria-label="Loại nhà demo">
+        <option value="townhouse">nhà phố</option>
+        <option value="apartment">chung cư</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage" data-w="375">
+
+      <!-- S1 -->
+      <article class="screen on" id="s1" data-screen="s1">
+        <a class="skip" href="#main-s1" data-ui="UI-01" data-ui-label>Bỏ qua nội dung</a>
+        <div class="page">
+          <header class="masthead">
+            <span class="brand" data-ui="UI-02" data-ui-label>Ước tính sửa nhà</span>
+            <span class="place" data-ui="UI-03" data-ui-label>Hà Nội / TP.HCM · 2026</span>
+          </header>
+          <hr class="rules" data-ui="UI-04" data-ui-label />
+          <div id="linkErr" class="flag hidden" data-ui="UI-11" data-ui-label role="alert">
+            <div class="flag-title">Không mở được liên kết chia sẻ</div>
+            <p>Bắt đầu checklist mới, hoặc nhờ người gửi link lại.</p>
+          </div>
+          <main id="main-s1">
+            <h1 data-ui="UI-05" data-ui-label>Biết khoảng chi phí sửa căn đang xem, trước đặt cọc.</h1>
+            <p class="lede" data-ui="UI-06" data-ui-label>Checklist → ước hạng mục Hà Nội và TP.HCM.</p>
+            <p class="lede muted" data-ui="UI-07" data-ui-label>Không báo giá thợ. Không thay kiểm định. Không thu email hay số điện thoại.</p>
+            <div class="cta-wrap">
+              <button type="button" class="ink-btn" id="ctaStart" data-ui="UI-08" data-ui-label>Bắt đầu checklist miễn phí</button>
+            </div>
+            <p class="sample" data-ui="UI-09" data-ui-label>Ví dụ (số giả): 72 m² Cầu Giấy — ước 82–156 triệu đồng. Cờ đỏ nếu nứt/lún nặng.</p>
+          </main>
+          <footer class="note" data-ui="UI-10" data-ui-label>Tham khảo thị trường 2026. Sai số lớn. Không cam kết thi công. Không thu địa chỉ căn, CCCD, ảnh nhà.</footer>
+        </div>
+      </article>
+
+      <!-- S2 -->
+      <article class="screen" id="s2" data-screen="s2">
+        <a class="skip" href="#main-s2">Bỏ qua nội dung</a>
+        <div class="page">
+          <header class="masthead">
+            <span class="brand">Ước tính sửa nhà</span>
+            <a href="#s1" class="ink-btn ghost" id="backLand" data-ui="UI-20" data-ui-label>Về trang đầu</a>
+          </header>
+          <hr class="rules" />
+          <div class="row-between">
+            <h1 id="main-s2" data-ui="UI-21" data-ui-label>Checklist căn đang xem</h1>
+            <p id="remain" class="muted" data-ui="UI-22" data-ui-label aria-live="polite"></p>
+          </div>
+          <div id="formSum" class="summary hidden" data-ui="UI-39" data-ui-label role="alert"></div>
+          <form id="form" novalidate>
+            <h2 class="group">Căn</h2>
+            <div class="field" data-ui="UI-23" data-ui-label>
+              <span class="lbl" id="lbl-ht">Loại nhà</span>
+              <div class="choices" role="radiogroup" aria-labelledby="lbl-ht">
+                <label><input type="radio" name="houseType" value="apartment" /> Chung cư</label>
+                <label><input type="radio" name="houseType" value="townhouse" /> Nhà phố / nhà cũ</label>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field" data-ui="UI-24" data-ui-label>
+                <label for="city">Thành phố</label>
+                <select id="city" name="city">
+                  <option value="">Chọn thành phố</option>
+                  <option value="hn">Hà Nội</option>
+                  <option value="hcm">TP.HCM</option>
+                </select>
+              </div>
+              <div class="field" data-ui="UI-25" data-ui-label>
+                <label for="district">Quận / huyện</label>
+                <select id="district" name="district">
+                  <option value="">Chọn quận / huyện</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field" id="f-area" data-ui="UI-26" data-ui-label>
+                <label for="area">Diện tích sàn</label>
+                <input id="area" name="area" inputmode="decimal" type="text" aria-describedby="area-err" />
+                <span class="opt">m²</span>
+                <div class="err hidden" id="area-err">Nhập diện tích lớn hơn 0 và không quá 500 m².</div>
+              </div>
+              <div class="field" id="f-wc" data-ui="UI-27" data-ui-label>
+                <label for="wc">Số WC</label>
+                <input id="wc" name="wc" inputmode="numeric" type="text" aria-describedby="wc-err" />
+                <div class="err hidden" id="wc-err">Số WC từ 1 đến 6.</div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field" id="f-year" data-ui="UI-28" data-ui-label>
+                <label for="year">Năm xây (ước) <span class="opt">tùy chọn</span></label>
+                <input id="year" name="year" inputmode="numeric" type="text" aria-describedby="year-err" />
+                <div class="err hidden" id="year-err">Để trống, hoặc nhập năm từ 1950 đến 2026.</div>
+              </div>
+              <div class="field" id="f-floor" data-ui="UI-30" data-ui-label>
+                <label for="floor" id="floorLbl">Số tầng nhà</label>
+                <input id="floor" name="floor" inputmode="numeric" type="text" aria-describedby="floor-err" />
+                <div class="err hidden" id="floor-err">Nhập số nguyên từ 1 trở lên.</div>
+              </div>
+            </div>
+            <div class="field" id="alleyWrap" data-ui="UI-29" data-ui-label>
+              <label><input type="checkbox" id="alley" /> Hẻm hẹp hơn 3 m — Có</label>
+            </div>
+
+            <h2 class="group">Hiện trạng</h2>
+            <p class="hint">Chọn không / nhẹ / nặng cho từng mục. Không tải ảnh trong phiên bản này.</p>
+            <div id="items"></div>
+
+            <div class="bar" data-ui="UI-40" data-ui-label>
+              <span id="barHint" class="muted"></span>
+              <button type="submit" class="ink-btn" id="ctaEst" data-ui="UI-41" data-ui-label>Xem ước tính</button>
+            </div>
+          </form>
+        </div>
+      </article>
+
+      <!-- S3 -->
+      <article class="screen" id="s3" data-screen="s3">
+        <a class="skip" href="#main-s3">Bỏ qua nội dung</a>
+        <div class="page">
+          <header class="masthead">
+            <span class="brand">Ước tính sửa nhà</span>
+            <button type="button" class="ink-btn ghost" id="editList" data-ui="UI-50" data-ui-label>Sửa checklist</button>
+          </header>
+          <hr class="rules" />
+          <main id="main-s3">
+            <p class="label-kicker" data-ui="UI-51" data-ui-label>Ước tính thị trường / chào thầu web 2026</p>
+            <p class="range" data-ui="UI-52" data-ui-label>82 – 156<span class="unit">triệu đồng</span></p>
+            <p class="muted" data-ui="UI-53" data-ui-label id="metaSum">Nhà phố 72 m², Cầu Giấy, Hà Nội · 2 WC · 2012 · 4 tầng</p>
+            <p class="cite" data-ui="UI-54" data-ui-label>
+              Nguồn:
+              <a href="https://example.invalid/bao-gia-cai-tao-hn-2026" rel="noopener noreferrer" target="_blank">https://example.invalid/bao-gia-cai-tao-hn-2026</a>
+            </p>
+            <div id="flagStructure" class="flag" data-ui="UI-55" data-ui-label>
+              <div class="flag-title">Bắt buộc kiểm định kết cấu</div>
+              <p>Có hạng mục kết cấu mức nặng (#1–#3). Khoảng trên không gồm số gia cố bịa. Thuê kiểm định trước đặt cọc.</p>
+            </div>
+            <div id="flagUncertain" class="flag" data-ui="UI-56" data-ui-label>
+              <div class="flag-title">Bất định cao</div>
+              <p>Tỉ lệ khoảng trước khi kẹp lớn hơn 2,5. Số đang hiện đã kẹp. Nên kiểm định thay vì tin khoảng hẹp.</p>
+            </div>
+            <div id="flagLegal" class="flag" data-ui="UI-57" data-ui-label>
+              <div class="flag-title">Kiểm tra pháp lý — không cộng tiền</div>
+              <p>Có cơi nới/nâng tầng hoặc nghi lộ giới. Tự kiểm hồ sơ (sổ, hiện trạng, lộ giới). Trang này không bán dịch vụ pháp lý.</p>
+            </div>
+            <div class="cta-wrap">
+              <button type="button" class="ink-btn secondary" id="copyLink" data-ui="UI-58" data-ui-label>Sao chép liên kết để gửi bạn</button>
+            </div>
+            <p id="copyLive" class="hint" data-ui="UI-59" data-ui-label aria-live="polite"></p>
+            <div id="manualUrl" class="hidden">
+              <label for="shareUrl">Liên kết</label>
+              <input class="share-url" id="shareUrl" data-ui="UI-60" data-ui-label readonly value="http://127.0.0.1:5173/?q=ht=townhouse&amp;c=hn&amp;d=cau-giay&amp;a=72&amp;w=2&amp;y=2012&amp;s=1H2L" />
+            </div>
+          </main>
+          <footer class="note" data-ui="UI-61" data-ui-label>
+            Đây là ước bằng bảng đơn giá đã trích dẫn, không phải báo giá thợ, không thay kiểm định kết cấu hay tư vấn pháp lý. Sai số lớn. Không cam kết thi công. Không dùng AI lúc tính.
+          </footer>
+        </div>
+      </article>
+
+    </div>
+  </div>
+  <p class="live" id="live" aria-live="polite"></p>
+
+  <script>
+    const HN = ["Ba Đình","Hoàn Kiếm","Hai Bà Trưng","Đống Đa","Tây Hồ","Cầu Giấy","Thanh Xuân","Hoàng Mai","Long Biên","Hà Đông","Nam Từ Liêm","Bắc Từ Liêm","Thanh Trì","Gia Lâm"];
+    const HCM = ["Quận 1","Quận 3","Quận 5","Quận 7","Quận 10","Bình Thạnh","Phú Nhuận","Tân Bình","Tân Phú","Gò Vấp","Bình Tân","TP. Thủ Đức","Nhà Bè","Hóc Môn"];
+    const GROUPS = [
+      { id: "structure", title: "Kết cấu", items: [
+        { n: 1, t: "Nứt chéo góc cửa" },
+        { n: 2, t: "Lún / nghiêng" },
+        { n: 3, t: "Sàn võng" }
+      ]},
+      { id: "leak", title: "Thấm", items: [
+        { n: 4, t: "Thấm WC xuống dưới" },
+        { n: 5, t: "Thấm ban công / sân thượng" },
+        { n: 6, t: "Trần loang" },
+        { n: 7, t: "Chân tường ẩm" },
+        { n: 8, t: "Mái dột", naApt: true, ui: "UI-33" }
+      ]},
+      { id: "electric", title: "Điện", items: [
+        { n: 9, t: "Tủ / aptomat cũ" },
+        { n: 10, t: "Dây nổi" },
+        { n: 11, t: "Aptomat nhảy tải" },
+        { n: 12, t: "Hơn 15 năm chưa đi lại dây" }
+      ]},
+      { id: "water", title: "Nước", items: [
+        { n: 13, t: "Áp nước yếu" },
+        { n: 14, t: "Thoát chậm" },
+        { n: 15, t: "Ống rò" },
+        { n: 16, t: "Bình nóng lạnh cũ" }
+      ]},
+      { id: "finish", title: "Hoàn thiện", items: [
+        { n: 17, t: "Sơn bong" },
+        { n: 18, t: "Trần ố / võng" },
+        { n: 19, t: "Gạch bong" },
+        { n: 20, t: "Cửa mối / mọt" },
+        { n: 21, t: "WC hỏng" }
+      ]},
+      { id: "alley", title: "Nhà phố", townhouseOnly: true, items: [
+        { n: 22, t: "Ngập hẻm", naApt: true, ui: "UI-34" },
+        { n: 23, t: "Nền thấp hơn hẻm", naApt: true }
+      ]},
+      { id: "legal", title: "Pháp lý — không cộng tiền", items: [
+        { n: 24, t: "Cơi nới / nâng tầng", legal: true, ui: "UI-35" },
+        { n: 25, t: "Nghi lộ giới", legal: true }
+      ]},
+      { id: "cc", title: "Chung cư", aptOnly: true, items: [
+        { n: "cc1", t: "PCCC trong căn", ui: "UI-36" },
+        { n: "cc2", t: "Thang máy / hành lang" },
+        { n: "cc3", t: "Phí quản lý" },
+        { n: "cc4", t: "Quỹ bảo trì 2%" },
+        { n: "cc5", t: "Thấm WC / ban công" }
+      ]}
+    ];
+
+    const itemsEl = document.getElementById("items");
+    GROUPS.forEach((g) => {
+      const sec = document.createElement("section");
+      sec.dataset.group = g.id;
+      if (g.townhouseOnly) sec.classList.add("g-th");
+      if (g.aptOnly) sec.classList.add("g-apt");
+      const h = document.createElement("h2");
+      h.className = "group";
+      h.textContent = g.title;
+      h.setAttribute("data-ui", "UI-31");
+      h.setAttribute("data-ui-label", "");
+      sec.appendChild(h);
+      g.items.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "sev";
+        row.dataset.item = String(it.n);
+        if (it.naApt) row.classList.add("na-apt");
+        const ui = it.ui || "UI-32";
+        row.setAttribute("data-ui", ui);
+        row.setAttribute("data-ui-label", "");
+        const name = "sev-" + it.n;
+        row.innerHTML =
+          '<div class="q"><span class="num">' + it.n + ".</span> " + it.t + "</div>" +
+          (it.legal ? '<p class="legal-note">Mục này không ra tiền; chỉ để nhắc kiểm hồ sơ.</p>' : "") +
+          '<div class="opts" role="radiogroup" aria-label="' + it.t + '">' +
+          '<label><input type="radio" name="' + name + '" value="none" /> Không</label>' +
+          '<label><input type="radio" name="' + name + '" value="light" /> Nhẹ</label>' +
+          '<label><input type="radio" name="' + name + '" value="heavy" /> Nặng</label>' +
+          "</div>";
+        sec.appendChild(row);
+      });
+      itemsEl.appendChild(sec);
+    });
+
+    const DIST = { hn: HN, hcm: HCM };
+    const city = document.getElementById("city");
+    const district = document.getElementById("district");
+    function fillDistricts(code, keep) {
+      const prev = keep ? district.value : "";
+      district.innerHTML = '<option value="">Chọn quận / huyện</option>';
+      (DIST[code] || []).forEach((n) => {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n;
+        district.appendChild(o);
+      });
+      if (keep && prev) district.value = prev;
+    }
+    city.addEventListener("change", () => fillDistricts(city.value, false));
+
+    function houseType() {
+      const el = document.querySelector('input[name="houseType"]:checked');
+      return el ? el.value : "";
+    }
+    function applyHouseType() {
+      const ht = houseType();
+      const apt = ht === "apartment";
+      document.getElementById("alleyWrap").classList.toggle("hidden", apt || !ht);
+      document.getElementById("floorLbl").textContent = apt
+        ? "Tầng căn (không thang máy thì ghi tầng căn)"
+        : "Số tầng nhà";
+      document.querySelectorAll(".g-th").forEach((n) => n.classList.toggle("hidden", apt));
+      document.querySelectorAll(".g-apt").forEach((n) => n.classList.toggle("hidden", !apt));
+      document.querySelectorAll(".na-apt").forEach((n) => n.classList.toggle("hidden", apt));
+      if (apt) {
+        document.getElementById("alley").checked = false;
+        ["8", "22", "23"].forEach((n) => {
+          document.querySelectorAll('input[name="sev-' + n + '"]').forEach((r) => { r.checked = false; });
+        });
+      } else {
+        ["cc1","cc2","cc3","cc4","cc5"].forEach((n) => {
+          document.querySelectorAll('input[name="sev-' + n + '"]').forEach((r) => { r.checked = false; });
+        });
+      }
+      updateRemain();
+    }
+    document.querySelectorAll('input[name="houseType"]').forEach((r) => r.addEventListener("change", applyHouseType));
+
+    function visibleItems() {
+      return [...document.querySelectorAll(".sev")].filter((row) => !row.closest("section").classList.contains("hidden") && !row.classList.contains("hidden"));
+    }
+    function remaining() {
+      let n = 0;
+      if (!houseType()) n++;
+      if (!city.value) n++;
+      if (!district.value) n++;
+      const area = parseFloat(document.getElementById("area").value.replace(",", "."));
+      if (!(area > 0 && area <= 500)) n++;
+      const wc = Number(document.getElementById("wc").value);
+      if (!(Number.isInteger(wc) && wc >= 1 && wc <= 6)) n++;
+      const fl = Number(document.getElementById("floor").value);
+      if (!(Number.isInteger(fl) && fl >= 1)) n++;
+      visibleItems().forEach((row) => {
+        const name = "sev-" + row.dataset.item;
+        if (!document.querySelector('input[name="' + name + '"]:checked')) n++;
+      });
+      return n;
+    }
+    function updateRemain() {
+      const n = remaining();
+      const t = n === 0 ? "Đã đủ mục — có thể xem ước tính" : ("Còn " + n + " mục bắt buộc");
+      document.getElementById("remain").textContent = t;
+      document.getElementById("barHint").textContent = n === 0 ? t : ("Còn " + n + " mục — điền hết mới xem ước tính");
+    }
+    document.getElementById("form").addEventListener("input", updateRemain);
+    document.getElementById("form").addEventListener("change", updateRemain);
+
+    function showErr(id, on) {
+      document.getElementById(id + "-err").classList.toggle("hidden", !on);
+      const map = { area: "f-area", wc: "f-wc", year: "f-year", floor: "f-floor" };
+      const wrap = document.getElementById(map[id]);
+      if (wrap) wrap.classList.toggle("has-error", on);
+    }
+    function validateFields() {
+      const area = parseFloat(document.getElementById("area").value.replace(",", "."));
+      const areaBad = document.getElementById("area").value !== "" && !(area > 0 && area <= 500);
+      showErr("area", areaBad);
+      const wcRaw = document.getElementById("wc").value;
+      const wc = Number(wcRaw);
+      const wcBad = wcRaw !== "" && !(Number.isInteger(wc) && wc >= 1 && wc <= 6);
+      showErr("wc", wcBad);
+      const yRaw = document.getElementById("year").value.trim();
+      const y = Number(yRaw);
+      const yBad = yRaw !== "" && !(Number.isInteger(y) && y >= 1950 && y <= 2026);
+      showErr("year", yBad);
+      const fRaw = document.getElementById("floor").value;
+      const fl = Number(fRaw);
+      const fBad = fRaw !== "" && !(Number.isInteger(fl) && fl >= 1);
+      showErr("floor", fBad);
+      return !(areaBad || wcBad || yBad || fBad);
+    }
+    ["area","wc","year","floor"].forEach((id) => {
+      document.getElementById(id).addEventListener("blur", validateFields);
+    });
+
+    function go(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+      document.querySelectorAll("[data-go]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.go === id)));
+      window.scrollTo(0, 0);
+      const h = document.querySelector("#" + id + " h1");
+      if (h) h.focus({ preventScroll: true });
+    }
+    document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+    document.getElementById("ctaStart").addEventListener("click", () => go("s2"));
+    document.getElementById("backLand").addEventListener("click", (e) => { e.preventDefault(); go("s1"); });
+    document.getElementById("editList").addEventListener("click", () => go("s2"));
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const okFields = validateFields();
+      const n = remaining();
+      const sum = document.getElementById("formSum");
+      if (!okFields || n > 0) {
+        sum.classList.remove("hidden");
+        sum.textContent = n > 0
+          ? ("Còn " + n + " mục chưa chọn. Điền hết mới xem ước tính.")
+          : "Sửa các ô lỗi rồi xem ước tính.";
+        const firstErr = document.querySelector(".has-error input, .sev:not(.hidden) input:not(:checked)");
+        const gap = visibleItems().find((row) => !document.querySelector('input[name="sev-' + row.dataset.item + '"]:checked'));
+        if (document.querySelector(".has-error input")) document.querySelector(".has-error input").focus();
+        else if (gap) gap.querySelector("input").focus();
+        return;
+      }
+      sum.classList.add("hidden");
+      const ht = houseType() === "apartment" ? "Chung cư" : "Nhà phố";
+      document.getElementById("metaSum").textContent =
+        ht + " " + document.getElementById("area").value + " m², " +
+        district.value + ", " + (city.value === "hcm" ? "TP.HCM" : "Hà Nội") +
+        " · " + document.getElementById("wc").value + " WC" +
+        (document.getElementById("year").value ? " · " + document.getElementById("year").value : "");
+      const heavyStruct = ["1","2","3"].some((n) => {
+        const c = document.querySelector('input[name="sev-' + n + '"]:checked');
+        return c && c.value === "heavy";
+      });
+      const legal = ["24","25"].some((n) => {
+        const c = document.querySelector('input[name="sev-' + n + '"]:checked');
+        return c && c.value !== "none";
+      });
+      document.getElementById("flagStructure").classList.toggle("hidden", !heavyStruct);
+      document.getElementById("flagLegal").classList.toggle("hidden", !legal);
+      go("s3");
+    });
+
+    const FAKE_URL = "http://127.0.0.1:5173/?q=ht=townhouse&c=hn&d=cau-giay&a=72&w=2&y=2012&s=1H2L";
+    document.getElementById("copyLink").addEventListener("click", async () => {
+      const fail = document.getElementById("failNext").checked;
+      const live = document.getElementById("copyLive");
+      const box = document.getElementById("manualUrl");
+      if (fail) {
+        live.textContent = "Không sao chép được. Chọn liên kết dưới và sao chép tay.";
+        box.classList.remove("hidden");
+        const inp = document.getElementById("shareUrl");
+        inp.value = FAKE_URL;
+        inp.focus();
+        inp.select();
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(FAKE_URL);
+        } else {
+          throw new Error("no clipboard");
+        }
+        box.classList.add("hidden");
+        live.textContent = "Đã sao chép liên kết. Không chứa tên, SĐT, địa chỉ căn.";
+      } catch (err) {
+        live.textContent = "Không sao chép được. Chọn liên kết dưới và sao chép tay.";
+        box.classList.remove("hidden");
+        document.getElementById("shareUrl").focus();
+        document.getElementById("shareUrl").select();
+      }
+    });
+
+    document.querySelectorAll("[data-w]").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.getElementById("stage").dataset.w = b.dataset.w;
+        document.querySelectorAll("[data-w]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      });
+    });
+    document.getElementById("showIds").addEventListener("change", (e) => {
+      document.body.classList.toggle("show-ids", e.target.checked);
+    });
+
+    function fillDemo(mode) {
+      const htSel = document.getElementById("htDemo").value;
+      document.querySelectorAll('input[name="houseType"]').forEach((r) => { r.checked = r.value === htSel; });
+      applyHouseType();
+      city.value = "hn";
+      fillDistricts("hn", false);
+      district.value = "Cầu Giấy";
+      document.getElementById("area").value = mode === "empty" ? "" : "72";
+      document.getElementById("wc").value = mode === "empty" ? "" : "2";
+      document.getElementById("year").value = mode === "empty" ? "" : "2012";
+      document.getElementById("floor").value = mode === "empty" ? "" : (htSel === "apartment" ? "8" : "4");
+      document.getElementById("alley").checked = htSel === "townhouse" && mode !== "empty";
+      visibleItems().forEach((row, i) => {
+        const name = "sev-" + row.dataset.item;
+        document.querySelectorAll('input[name="' + name + '"]').forEach((r) => { r.checked = false; });
+        if (mode === "empty" || mode === "incomplete") {
+          if (mode === "incomplete" && i < 3) {
+            const pick = row.dataset.item === "1" ? "heavy" : "none";
+            const el = document.querySelector('input[name="' + name + '"][value="' + pick + '"]');
+            if (el) el.checked = true;
+          }
+          return;
+        }
+        let v = "none";
+        if (row.dataset.item === "1") v = "heavy";
+        else if (row.dataset.item === "2" || row.dataset.item === "24") v = "light";
+        const el = document.querySelector('input[name="' + name + '"][value="' + v + '"]');
+        if (el) el.checked = true;
+      });
+      ["area","wc","year","floor"].forEach((id) => showErr(id, false));
+      document.getElementById("formSum").classList.add("hidden");
+      updateRemain();
+    }
+
+    document.getElementById("st").addEventListener("change", applyState);
+    document.getElementById("htDemo").addEventListener("change", () => {
+      fillDemo(document.getElementById("st").value === "empty" ? "empty" : "filled");
+      applyState();
+    });
+
+    function applyState() {
+      const st = document.getElementById("st").value;
+      const on = document.querySelector(".screen.on").id;
+      document.getElementById("linkErr").classList.add("hidden");
+      document.getElementById("s2").querySelector(".page").style.opacity = "1";
+      if (st === "noperm") {
+        document.getElementById("live").textContent = "n/a: trang công khai, không có trạng thái cấm.";
+        return;
+      }
+      if (st === "loading") {
+        document.getElementById("live").textContent = "n/a: không gọi máy chủ; không LLM. Nếu tính >150ms mới hiện 'Đang tính…'.";
+        return;
+      }
+      if (on === "s1") {
+        document.getElementById("linkErr").classList.toggle("hidden", st !== "error");
+        return;
+      }
+      if (on === "s2") {
+        if (st === "empty") fillDemo("empty");
+        else if (st === "incomplete" || st === "error") {
+          fillDemo("incomplete");
+          if (st === "error") {
+            document.getElementById("area").value = "0";
+            validateFields();
+            document.getElementById("formSum").classList.remove("hidden");
+            document.getElementById("formSum").textContent = "Sửa các ô lỗi rồi xem ước tính.";
+          } else {
+            document.getElementById("form").requestSubmit();
+          }
+        } else fillDemo("filled");
+        return;
+      }
+      if (on === "s3") {
+        const all = st === "flags" || st === "filled";
+        const none = st === "noflags";
+        document.getElementById("flagStructure").classList.toggle("hidden", none || st === "empty");
+        document.getElementById("flagUncertain").classList.toggle("hidden", none || !(all || st === "flags"));
+        document.getElementById("flagLegal").classList.toggle("hidden", none);
+        if (st === "error") {
+          document.getElementById("failNext").checked = true;
+          document.getElementById("copyLive").textContent = "Bật 'next action fails' rồi bấm sao chép.";
+        }
+        if (st === "empty") {
+          document.getElementById("live").textContent = "n/a: không vào kết quả khi chưa completer.";
+        }
+      }
+    }
+
+    fillDemo("filled");
+    document.getElementById("flagUncertain").classList.remove("hidden");
+  </script>
+</body>
+</html>
